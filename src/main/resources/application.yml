@@ -22,9 +22,9 @@ spring:
 
 careerpilot:
   storage:
-    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
-    access-key: ${MINIO_ACCESS_KEY:minioadmin}
-    secret-key: ${MINIO_SECRET_KEY:minioadmin}
+    endpoint: ${MINIO_ENDPOINT:http://localhost:8333}
+    access-key: ${MINIO_ACCESS_KEY:careerpilot}
+    secret-key: ${MINIO_SECRET_KEY:careerpilot-local-secret}
     bucket: ${MINIO_BUCKET:careerpilot}
 
 management:
