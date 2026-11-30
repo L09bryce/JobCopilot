@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.stream.Collectors;
 
 @Component
@@ -13,22 +14,58 @@ import java.util.stream.Collectors;
 public class StubGeminiProfileExtractor implements ProfileExtractor {
     @Override
     public ProfileExtractionResult extract(String documentText) {
-        String firstLine = Arrays.stream(documentText.split("\\R"))
+        List<String> lines = Arrays.asList(documentText.split("\\R"));
+        String firstLine = lines.stream()
                 .map(String::strip)
                 .filter(line -> !line.isBlank())
                 .findFirst()
                 .orElse("Unknown candidate");
-        String skills = Arrays.stream(documentText.split("\\R"))
-                .map(String::strip)
-                .filter(line -> line.toLowerCase().contains("skill"))
-                .findFirst()
-                .map(line -> line.replaceFirst("(?i)^skills?\\s*[:\\-]?\\s*", ""))
-                .orElse("");
-        String summary = Arrays.stream(documentText.split("\\R"))
+        String skills = extractSkills(lines);
+        String summary = lines.stream()
                 .map(String::strip)
                 .filter(line -> line.length() > 40)
                 .limit(3)
                 .collect(Collectors.joining(" "));
         return new ProfileExtractionResult(firstLine, summary, skills);
+    }
+
+    private String extractSkills(List<String> lines) {
+        StringBuilder skills = new StringBuilder();
+        boolean inSkillsSection = false;
+
+        for (String line : lines) {
+            String content = line.strip();
+            if (!inSkillsSection) {
+                if (content.matches("(?i)^(?:technical\\s+)?skills(?:\\s*[:\\-].*)?$")) {
+                    inSkillsSection = true;
+                    content = content.replaceFirst("(?i)^(?:technical\\s+)?skills\\s*[:\\-]?\\s*", "");
+                } else {
+                    continue;
+                }
+            } else if (isSectionHeading(content)) {
+                break;
+            }
+
+            content = content.replaceFirst("^[•*▪\\-]\\s*", "").strip();
+            if (!content.isBlank()) {
+                if (!skills.isEmpty()) {
+                    skills.append(", ");
+                }
+                skills.append(content);
+            }
+        }
+
+        return skills.toString();
+    }
+
+    private boolean isSectionHeading(String line) {
+        String heading = line.replaceFirst(":$", "").strip().toLowerCase();
+        return switch (heading) {
+            case "professional summary", "summary", "profile", "objective",
+                    "experience", "professional experience", "work experience",
+                    "employment history", "education", "certifications",
+                    "projects", "languages", "references" -> true;
+            default -> false;
+        };
     }
 }

@@ -4,7 +4,6 @@ import com.careerpilot.resume.application.ResumeService;
 import com.careerpilot.resume.application.ResumeUploadResult;
 import com.careerpilot.resume.domain.ProfessionalProfile;
 import jakarta.validation.constraints.NotNull;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -40,10 +39,12 @@ public class ResumeController {
         return ProfileResponse.from(resumeService.approveProfile(userId, profileId));
     }
 
-    public record ResumeResponse(UUID resumeId, String status, UUID profileId) {
+    public record ResumeResponse(UUID resumeId, String status, UUID profileId,
+                                 String fullName, String skills) {
         static ResumeResponse from(ResumeUploadResult result) {
             return new ResumeResponse(result.resume().getId(), result.resume().getStatus().name(),
-                    result.profile().getId());
+                    result.profile().getId(), result.profile().getFullName(),
+                    result.profile().getSkills());
         }
     }
 
