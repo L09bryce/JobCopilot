@@ -22,6 +22,7 @@
         <minio.version>8.5.17</minio.version>
         <tika.version>2.9.2</tika.version>
         <commons-io.version>2.16.1</commons-io.version>
+        <google-genai.version>2.6.0</google-genai.version>
         <testcontainers.version>1.20.6</testcontainers.version>
     </properties>
 
@@ -62,6 +63,11 @@
             <groupId>org.apache.tika</groupId>
             <artifactId>tika-parsers-standard-package</artifactId>
             <version>${tika.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.genai</groupId>
+            <artifactId>google-genai</artifactId>
+            <version>${google-genai.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

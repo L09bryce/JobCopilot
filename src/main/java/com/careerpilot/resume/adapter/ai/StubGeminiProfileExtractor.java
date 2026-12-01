@@ -2,6 +2,8 @@ package com.careerpilot.resume.adapter.ai;
 
 import com.careerpilot.resume.application.ProfileExtractionResult;
 import com.careerpilot.resume.application.ProfileExtractor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -12,6 +14,8 @@ import java.util.stream.Collectors;
 @Component
 @Profile("stub-ai")
 public class StubGeminiProfileExtractor implements ProfileExtractor {
+    private static final Logger logger = LoggerFactory.getLogger(StubGeminiProfileExtractor.class);
+
     @Override
     public ProfileExtractionResult extract(String documentText) {
         List<String> lines = Arrays.asList(documentText.split("\\R"));
@@ -26,7 +30,9 @@ public class StubGeminiProfileExtractor implements ProfileExtractor {
                 .filter(line -> line.length() > 40)
                 .limit(3)
                 .collect(Collectors.joining(" "));
-        return new ProfileExtractionResult(firstLine, summary, skills);
+        ProfileExtractionResult result = new ProfileExtractionResult(firstLine, summary, skills);
+        logger.info("Resume profile extracted using stub-ai");
+        return result;
     }
 
     private String extractSkills(List<String> lines) {

@@ -3,6 +3,8 @@ package com.careerpilot.resume.adapter.ai;
 import com.careerpilot.resume.application.ProfileExtractionResult;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class StubGeminiProfileExtractorTest {
@@ -26,7 +28,7 @@ class StubGeminiProfileExtractorTest {
 
         ProfileExtractionResult result = extractor.extract(resume);
 
-        assertEquals("Java, Spring Boot, SQL, Docker", result.skills());
+        assertEquals(List.of("Java", "Spring Boot", "SQL", "Docker"), result.skills());
     }
 
     @Test
@@ -34,6 +36,6 @@ class StubGeminiProfileExtractorTest {
         ProfileExtractionResult result = extractor.extract(
                 "Jane Doe\nSkills: Java, Spring\nExperience\nSenior developer");
 
-        assertEquals("Java, Spring", result.skills());
+        assertEquals(List.of("Java", "Spring"), result.skills());
     }
 }

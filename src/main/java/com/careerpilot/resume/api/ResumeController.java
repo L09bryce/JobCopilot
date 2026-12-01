@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -40,19 +41,25 @@ public class ResumeController {
     }
 
     public record ResumeResponse(UUID resumeId, String status, UUID profileId,
-                                 String fullName, String skills) {
+                                 String fullName, String role, String professionalSummary,
+                                 List<String> workExperience, List<String> education,
+                                 List<String> skills) {
         static ResumeResponse from(ResumeUploadResult result) {
             return new ResumeResponse(result.resume().getId(), result.resume().getStatus().name(),
-                    result.profile().getId(), result.profile().getFullName(),
-                    result.profile().getSkills());
+                    result.profile().getId(), result.profile().getFullName(), result.profile().getRole(),
+                    result.profile().getProfessionalSummary(), result.profile().getWorkExperience(),
+                    result.profile().getEducation(), result.profile().getSkillEntries());
         }
     }
 
-    public record ProfileResponse(UUID profileId, String fullName, String summary,
-                                  String skills, String approvalStatus) {
+    public record ProfileResponse(UUID profileId, String fullName, String role,
+                                  String professionalSummary, List<String> workExperience,
+                                  List<String> education, List<String> skills,
+                                  String approvalStatus) {
         static ProfileResponse from(ProfessionalProfile profile) {
-            return new ProfileResponse(profile.getId(), profile.getFullName(),
-                    profile.getProfessionalSummary(), profile.getSkills(),
+            return new ProfileResponse(profile.getId(), profile.getFullName(), profile.getRole(),
+                    profile.getProfessionalSummary(), profile.getWorkExperience(),
+                    profile.getEducation(), profile.getSkillEntries(),
                     profile.getApprovalStatus().name());
         }
     }

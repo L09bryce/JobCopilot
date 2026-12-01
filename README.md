@@ -8,7 +8,8 @@ systems and responsible AI integration.
 > **Project status:** The current codebase is an early resume-processing vertical slice,
 > not the complete target architecture. This README distinguishes implemented behavior
 > from planned components. The default profile uses a deterministic stub extractor;
-> Gemini, Kafka, authentication and automated applications are not yet integrated.
+> Gemini's SDK client is configured as an opt-in foundation, but resume extraction through
+> Gemini, Kafka, authentication and automated applications are not yet implemented.
 
 ## Product and engineering principles
 
@@ -296,7 +297,22 @@ readiness/liveness probe endpoints when enabled.
 
 The current API accepts a PDF or DOCX up to 10 MB, stores it through the S3 API, extracts text
 using Apache Tika and creates a draft profile using the active `stub-ai` profile.
-Profile extraction is intentionally deterministic; no Gemini API call is made yet.
+Set `GEMINI_API_KEY` and activate the opt-in `gemini` Spring profile to send the Tika-extracted
+resume text to the configured Gemini model. `GEMINI_MODEL` selects the model and defaults to
+`gemini-3.5-flash-lite`, a stable model supporting structured outputs. Gemini returns structured fields for full name, role, professional summary, work experience,
+education, and skills. Work experience, education, and skills are stored as profile
+collections. The default profile remains `stub-ai`.
+
+Create a project-root `.env` file from the example and add a newly generated API key:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Set `GEMINI_API_KEY` in `.env`, then restart the application. The `.env` file is ignored by Git;
+never commit your key. The optional import loads it when the application starts, so run the app
+with the project root as its working directory. The resume text is sent to Google for extraction
+when the `gemini` profile is enabled.
 
 Upload:
 

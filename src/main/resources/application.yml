@@ -1,6 +1,8 @@
 spring:
   application:
     name: careerpilot
+  config:
+    import: optional:file:.env[.properties]
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/careerpilot}
     username: ${DATABASE_USERNAME:careerpilot}
@@ -21,6 +23,9 @@ spring:
     default: stub-ai
 
 careerpilot:
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
   storage:
     endpoint: ${MINIO_ENDPOINT:http://localhost:8333}
     access-key: ${MINIO_ACCESS_KEY:careerpilot}

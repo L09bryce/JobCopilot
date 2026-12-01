@@ -62,8 +62,9 @@ public class ResumeService {
                     file.getContentType());
             ProfileExtractionResult extracted = profileExtractor.extract(text);
             ProfessionalProfile profile = profileRepository.save(new ProfessionalProfile(
-                    userId, resume.getId(), extracted.fullName(),
-                    extracted.professionalSummary(), extracted.skills()));
+                    userId, resume.getId(), extracted.fullName(), extracted.role(),
+                    extracted.professionalSummary(), extracted.workExperience(),
+                    extracted.education(), extracted.skills()));
             resume.markAnalyzed();
             return new ResumeUploadResult(resume, profile);
         } catch (IOException ex) {
