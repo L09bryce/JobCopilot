@@ -1,6 +1,7 @@
 package com.careerpilot.resume.api;
 
 import com.careerpilot.resume.application.InvalidResumeException;
+import com.careerpilot.resume.application.GeminiUnavailableException;
 import com.careerpilot.resume.application.ResumeNotFoundException;
 import com.careerpilot.resume.application.ResumeProcessingException;
 import org.springframework.http.HttpStatus;
@@ -27,6 +28,12 @@ public class ResumeExceptionHandler {
     @ExceptionHandler(ResumeProcessingException.class)
     @ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
     Map<String, String> processing(ResumeProcessingException ex) {
+        return Map.of("error", ex.getMessage());
+    }
+
+    @ExceptionHandler(GeminiUnavailableException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    Map<String, String> geminiUnavailable(GeminiUnavailableException ex) {
         return Map.of("error", ex.getMessage());
     }
 }

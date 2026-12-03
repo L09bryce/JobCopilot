@@ -322,6 +322,17 @@ curl.exe -X POST http://localhost:8080/api/v1/resumes `
   -F "file=@C:\path\to\resume.pdf"
 ```
 
+For a test-only extraction that calls Gemini directly without saving the resume or changing
+the normal upload flow, start the app with the `gemini` Spring profile and call:
+
+```powershell
+curl.exe -X POST http://localhost:8080/api/v1/resumes/gemini-extraction-test `
+  -F "file=@C:\path\to\resume.pdf"
+```
+
+This returns the extracted profile fields as JSON. It returns HTTP 409 if the `gemini` profile
+is not active.
+
 Approve the returned profile:
 
 ```powershell

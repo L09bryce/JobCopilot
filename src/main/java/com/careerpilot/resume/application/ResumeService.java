@@ -2,7 +2,6 @@ package com.careerpilot.resume.application;
 
 import com.careerpilot.resume.domain.ProfessionalProfile;
 import com.careerpilot.resume.domain.Resume;
-import com.careerpilot.resume.domain.ResumeStatus;
 import com.careerpilot.resume.infrastructure.ResumeRepository;
 import com.careerpilot.resume.infrastructure.ProfessionalProfileRepository;
 import jakarta.transaction.Transactional;
@@ -10,10 +9,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -28,17 +27,20 @@ public class ResumeService {
     private final ObjectStorage objectStorage;
     private final DocumentTextExtractor textExtractor;
     private final ProfileExtractor profileExtractor;
+    private final Optional<GeminiProfileExtraction> geminiProfileExtraction;
 
     public ResumeService(ResumeRepository resumeRepository,
                          ProfessionalProfileRepository profileRepository,
                          ObjectStorage objectStorage,
                          DocumentTextExtractor textExtractor,
-                         ProfileExtractor profileExtractor) {
+                         ProfileExtractor profileExtractor,
+                         Optional<GeminiProfileExtraction> geminiProfileExtraction) {
         this.resumeRepository = resumeRepository;
         this.profileRepository = profileRepository;
         this.objectStorage = objectStorage;
         this.textExtractor = textExtractor;
         this.profileExtractor = profileExtractor;
+        this.geminiProfileExtraction = geminiProfileExtraction;
     }
 
     @Transactional
@@ -71,6 +73,24 @@ public class ResumeService {
             throw new ResumeProcessingException("Unable to read uploaded resume", ex);
         } catch (RuntimeException ex) {
             throw new ResumeProcessingException("Resume analysis failed", ex);
+        }
+    }
+
+    public ProfileExtractionResult extractWithGemini(MultipartFile file) {
+        validate(file);
+        GeminiProfileExtraction geminiExtractor = geminiProfileExtraction.orElseThrow(() ->
+                new GeminiUnavailableException(
+                        "Gemini extraction is unavailable; activate the gemini Spring profile"));
+
+        try {
+            byte[] content = file.getBytes();
+            String text = textExtractor.extract(new java.io.ByteArrayInputStream(content),
+                    file.getContentType());
+            return geminiExtractor.extract(text);
+        } catch (IOException ex) {
+            throw new ResumeProcessingException("Unable to read uploaded resume", ex);
+        } catch (RuntimeException ex) {
+            throw new ResumeProcessingException("Gemini resume extraction failed", ex);
         }
     }
 

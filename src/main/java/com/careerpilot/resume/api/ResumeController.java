@@ -2,6 +2,7 @@ package com.careerpilot.resume.api;
 
 import com.careerpilot.resume.application.ResumeService;
 import com.careerpilot.resume.application.ResumeUploadResult;
+import com.careerpilot.resume.application.ProfileExtractionResult;
 import com.careerpilot.resume.domain.ProfessionalProfile;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.MediaType;
@@ -31,6 +32,13 @@ public class ResumeController {
             @RequestPart("file") @NotNull MultipartFile file) {
         ResumeUploadResult result = resumeService.uploadAndAnalyze(userId, file);
         return ResumeResponse.from(result);
+    }
+
+    @PostMapping(path = "/gemini-extraction-test",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ProfileExtractionResult extractWithGeminiForTest(
+            @RequestPart("file") @NotNull MultipartFile file) {
+        return resumeService.extractWithGemini(file);
     }
 
     @PostMapping("/{profileId}/approve")

@@ -8,6 +8,7 @@ import com.google.genai.types.GenerateContentConfig;
 import com.google.genai.types.GenerateContentResponse;
 import com.google.genai.types.Part;
 import com.google.genai.types.Schema;
+import com.careerpilot.resume.application.GeminiProfileExtraction;
 import com.careerpilot.resume.application.ProfileExtractionResult;
 import com.careerpilot.resume.application.ProfileExtractor;
 import org.springframework.context.annotation.Profile;
@@ -19,7 +20,7 @@ import java.util.List;
 
 @Component
 @Profile("gemini")
-public class GeminiProfileExtractor implements ProfileExtractor {
+public class GeminiProfileExtractor implements ProfileExtractor, GeminiProfileExtraction {
     private static final Logger logger = LoggerFactory.getLogger(GeminiProfileExtractor.class);
     private static final int MAX_RESUME_TEXT_LENGTH = 100_000;
 
@@ -112,7 +113,7 @@ public class GeminiProfileExtractor implements ProfileExtractor {
         requireMaxLength(result.professionalSummary(), 2000, "professionalSummary");
         validateEntries(result.workExperience(), 4000, "workExperience");
         validateEntries(result.education(), 2000, "education");
-        validateEntries(result.skills(), 200, "skills");
+        validateEntries(result.skills(), 800, "skills");
         if (result.workExperience().size() > 100 || result.education().size() > 100 ||
                 result.skills().size() > 100) {
             throw new IllegalStateException("Gemini returned too many resume entries");
