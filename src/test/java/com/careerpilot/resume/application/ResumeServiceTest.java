@@ -9,7 +9,6 @@ import com.careerpilot.resume.infrastructure.ResumeRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -27,9 +26,16 @@ class ResumeServiceTest {
     private final ProfessionalProfileRepository profileRepository = mock(ProfessionalProfileRepository.class);
     private final ObjectStorage objectStorage = mock(ObjectStorage.class);
     private final DocumentTextExtractor textExtractor = mock(DocumentTextExtractor.class);
-    private final ProfileExtractor profileExtractor = mock(ProfileExtractor.class);
+    private final ProfileExtractionResult extractedProfile = new ProfileExtractionResult(
+            "Candidate", "Backend engineer", "Experienced engineer", java.util.List.of(),
+            java.util.List.of(), java.util.List.of("Java", "Spring"));
+    private final AtomicReference<String> geminiInput = new AtomicReference<>();
+    private final GeminiProfileExtraction geminiProfileExtraction = text -> {
+        geminiInput.set(text);
+        return extractedProfile;
+    };
     private final ResumeService service = new ResumeService(resumeRepository, profileRepository,
-            objectStorage, textExtractor, profileExtractor, Optional.empty());
+            objectStorage, textExtractor, geminiProfileExtraction);
 
     @Test
     void rejectsUnsupportedMediaTypeBeforePersisting() {
@@ -37,7 +43,7 @@ class ResumeServiceTest {
                 "file", "resume.txt", "text/plain", "not a resume".getBytes());
 
         assertThrows(InvalidResumeException.class,
-                () -> service.uploadAndAnalyze(UUID.randomUUID(), file));
+                () -> service.uploadWithGemini(UUID.randomUUID(), file));
 
         verify(objectStorage, never()).put(any(), any(), any(Long.class), any());
         verify(resumeRepository, never()).save(any(Resume.class));
@@ -49,7 +55,7 @@ class ResumeServiceTest {
                 "file", "resume.pdf", "application/pdf", new byte[0]);
 
         assertThrows(InvalidResumeException.class,
-                () -> service.uploadAndAnalyze(UUID.randomUUID(), file));
+                () -> service.uploadWithGemini(UUID.randomUUID(), file));
     }
 
     @Test
@@ -58,17 +64,17 @@ class ResumeServiceTest {
         MockMultipartFile file = new MockMultipartFile(
                 "file", "resume.pdf", "application/pdf", "Candidate\nSkills: Java, Spring".getBytes());
         when(textExtractor.extract(any(), anyString())).thenReturn("Candidate\nSkills: Java, Spring");
-        when(profileExtractor.extract(anyString())).thenReturn(
-                new ProfileExtractionResult("Candidate", "Backend engineer", "Java, Spring"));
         when(resumeRepository.save(any(Resume.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(profileRepository.save(any(ProfessionalProfile.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        ResumeUploadResult result = service.uploadAndAnalyze(userId, file);
+        ResumeUploadResult result = service.uploadWithGemini(userId, file);
 
         verify(objectStorage).put(anyString(), any(), any(Long.class), anyString());
         verify(profileRepository).save(any(ProfessionalProfile.class));
         verify(resumeRepository).save(any(Resume.class));
+        assertEquals("Candidate\nSkills: Java, Spring", geminiInput.get());
+        assertEquals(extractedProfile.fullName(), result.profile().getFullName());
         org.junit.jupiter.api.Assertions.assertEquals(ResumeStatus.ANALYZED,
                 result.resume().getStatus());
         org.junit.jupiter.api.Assertions.assertEquals(ProfileApprovalStatus.DRAFT,
@@ -79,32 +85,14 @@ class ResumeServiceTest {
     void extractsResumeWithGeminiWithoutChangingUploadFlow() {
         MockMultipartFile file = new MockMultipartFile(
                 "file", "resume.pdf", "application/pdf", "resume bytes".getBytes());
-        ProfileExtractionResult expected = new ProfileExtractionResult(
-                "Candidate", "Engineer", "Experienced engineer", java.util.List.of(),
-                java.util.List.of(), java.util.List.of("Java"));
-        AtomicReference<String> extractedText = new AtomicReference<>();
-        GeminiProfileExtraction geminiProfileExtraction = text -> {
-            extractedText.set(text);
-            return expected;
-        };
         when(textExtractor.extract(any(), anyString())).thenReturn("Extracted resume text");
-        ResumeService geminiService = new ResumeService(resumeRepository, profileRepository,
-                objectStorage, textExtractor, profileExtractor, Optional.of(geminiProfileExtraction));
 
-        ProfileExtractionResult actual = geminiService.extractWithGemini(file);
+        ProfileExtractionResult actual = service.extractWithGemini(file);
 
-        assertEquals(expected, actual);
-        assertEquals("Extracted resume text", extractedText.get());
+        assertEquals(extractedProfile, actual);
+        assertEquals("Extracted resume text", geminiInput.get());
         verify(objectStorage, never()).put(any(), any(), any(Long.class), any());
         verify(resumeRepository, never()).save(any(Resume.class));
         verify(profileRepository, never()).save(any(ProfessionalProfile.class));
-    }
-
-    @Test
-    void reportsWhenGeminiProfileIsNotActive() {
-        MockMultipartFile file = new MockMultipartFile(
-                "file", "resume.pdf", "application/pdf", "resume bytes".getBytes());
-
-        assertThrows(GeminiUnavailableException.class, () -> service.extractWithGemini(file));
     }
 }

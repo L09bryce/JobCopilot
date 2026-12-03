@@ -12,7 +12,6 @@ import java.io.IOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
-import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -26,25 +25,22 @@ public class ResumeService {
     private final ProfessionalProfileRepository profileRepository;
     private final ObjectStorage objectStorage;
     private final DocumentTextExtractor textExtractor;
-    private final ProfileExtractor profileExtractor;
-    private final Optional<GeminiProfileExtraction> geminiProfileExtraction;
+    private final GeminiProfileExtraction geminiProfileExtraction;
 
     public ResumeService(ResumeRepository resumeRepository,
                          ProfessionalProfileRepository profileRepository,
                          ObjectStorage objectStorage,
                          DocumentTextExtractor textExtractor,
-                         ProfileExtractor profileExtractor,
-                         Optional<GeminiProfileExtraction> geminiProfileExtraction) {
+                         GeminiProfileExtraction geminiProfileExtraction) {
         this.resumeRepository = resumeRepository;
         this.profileRepository = profileRepository;
         this.objectStorage = objectStorage;
         this.textExtractor = textExtractor;
-        this.profileExtractor = profileExtractor;
         this.geminiProfileExtraction = geminiProfileExtraction;
     }
 
     @Transactional
-    public ResumeUploadResult uploadAndAnalyze(UUID userId, MultipartFile file) {
+    public ResumeUploadResult uploadWithGemini(UUID userId, MultipartFile file) {
         validate(file);
         try {
             byte[] content = file.getBytes();
@@ -62,7 +58,7 @@ public class ResumeService {
 
             String text = textExtractor.extract(new java.io.ByteArrayInputStream(content),
                     file.getContentType());
-            ProfileExtractionResult extracted = profileExtractor.extract(text);
+            ProfileExtractionResult extracted = geminiProfileExtraction.extract(text);
             ProfessionalProfile profile = profileRepository.save(new ProfessionalProfile(
                     userId, resume.getId(), extracted.fullName(), extracted.role(),
                     extracted.professionalSummary(), extracted.workExperience(),
@@ -78,15 +74,11 @@ public class ResumeService {
 
     public ProfileExtractionResult extractWithGemini(MultipartFile file) {
         validate(file);
-        GeminiProfileExtraction geminiExtractor = geminiProfileExtraction.orElseThrow(() ->
-                new GeminiUnavailableException(
-                        "Gemini extraction is unavailable; activate the gemini Spring profile"));
-
         try {
             byte[] content = file.getBytes();
             String text = textExtractor.extract(new java.io.ByteArrayInputStream(content),
                     file.getContentType());
-            return geminiExtractor.extract(text);
+            return geminiProfileExtraction.extract(text);
         } catch (IOException ex) {
             throw new ResumeProcessingException("Unable to read uploaded resume", ex);
         } catch (RuntimeException ex) {

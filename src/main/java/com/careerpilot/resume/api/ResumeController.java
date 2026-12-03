@@ -30,7 +30,7 @@ public class ResumeController {
     public ResumeResponse upload(
             @RequestHeader("X-User-Id") UUID userId,
             @RequestPart("file") @NotNull MultipartFile file) {
-        ResumeUploadResult result = resumeService.uploadAndAnalyze(userId, file);
+        ResumeUploadResult result = resumeService.uploadWithGemini(userId, file);
         return ResumeResponse.from(result);
     }
 

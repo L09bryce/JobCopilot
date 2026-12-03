@@ -296,12 +296,12 @@ readiness/liveness probe endpoints when enabled.
 ### Current resume API slice
 
 The current API accepts a PDF or DOCX up to 10 MB, stores it through the S3 API, extracts text
-using Apache Tika and creates a draft profile using the active `stub-ai` profile.
-Set `GEMINI_API_KEY` and activate the opt-in `gemini` Spring profile to send the Tika-extracted
-resume text to the configured Gemini model. `GEMINI_MODEL` selects the model and defaults to
+using Apache Tika, and uses Gemini to create a draft profile. The `gemini` Spring profile is
+the default; configure `GEMINI_API_KEY` before starting the application. `GEMINI_MODEL` selects
+the model and defaults to
 `gemini-3.5-flash-lite`, a stable model supporting structured outputs. Gemini returns structured fields for full name, role, professional summary, work experience,
 education, and skills. Work experience, education, and skills are stored as profile
-collections. The default profile remains `stub-ai`.
+collections.
 
 Create a project-root `.env` file from the example and add a newly generated API key:
 
@@ -311,8 +311,8 @@ Copy-Item .env.example .env
 
 Set `GEMINI_API_KEY` in `.env`, then restart the application. The `.env` file is ignored by Git;
 never commit your key. The optional import loads it when the application starts, so run the app
-with the project root as its working directory. The resume text is sent to Google for extraction
-when the `gemini` profile is enabled.
+with the project root as its working directory. Resume text extracted by Tika is sent to Google
+for profile extraction.
 
 Upload:
 
@@ -322,16 +322,14 @@ curl.exe -X POST http://localhost:8080/api/v1/resumes `
   -F "file=@C:\path\to\resume.pdf"
 ```
 
-For a test-only extraction that calls Gemini directly without saving the resume or changing
-the normal upload flow, start the app with the `gemini` Spring profile and call:
+For a test-only extraction that calls Gemini without saving the resume, call:
 
 ```powershell
 curl.exe -X POST http://localhost:8080/api/v1/resumes/gemini-extraction-test `
   -F "file=@C:\path\to\resume.pdf"
 ```
 
-This returns the extracted profile fields as JSON. It returns HTTP 409 if the `gemini` profile
-is not active.
+This returns the extracted profile fields as JSON.
 
 Approve the returned profile:
 

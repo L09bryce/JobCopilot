@@ -10,8 +10,6 @@ import com.google.genai.types.Part;
 import com.google.genai.types.Schema;
 import com.careerpilot.resume.application.GeminiProfileExtraction;
 import com.careerpilot.resume.application.ProfileExtractionResult;
-import com.careerpilot.resume.application.ProfileExtractor;
-import org.springframework.context.annotation.Profile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -19,8 +17,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 @Component
-@Profile("gemini")
-public class GeminiProfileExtractor implements ProfileExtractor, GeminiProfileExtraction {
+public class GeminiProfileExtractor implements GeminiProfileExtraction {
     private static final Logger logger = LoggerFactory.getLogger(GeminiProfileExtractor.class);
     private static final int MAX_RESUME_TEXT_LENGTH = 100_000;
 

@@ -19,9 +19,6 @@ spring:
     multipart:
       max-file-size: 10MB
       max-request-size: 10MB
-  profiles:
-    default: stub-ai
-
 careerpilot:
   gemini:
     api-key: ${GEMINI_API_KEY:}
