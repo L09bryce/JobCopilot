@@ -63,6 +63,7 @@ public class ResumeService {
                     userId, resume.getId(), extracted.fullName(), extracted.role(),
                     extracted.professionalSummary(), extracted.workExperience(),
                     extracted.education(), extracted.skills()));
+            initializeProfileCollections(profile);
             resume.markAnalyzed();
             return new ResumeUploadResult(resume, profile);
         } catch (IOException ex) {
@@ -91,7 +92,14 @@ public class ResumeService {
         ProfessionalProfile profile = profileRepository.findByIdAndUserId(profileId, userId)
                 .orElseThrow(() -> new ResumeNotFoundException("Profile not found"));
         profile.approve();
+        initializeProfileCollections(profile);
         return profile;
+    }
+
+    private void initializeProfileCollections(ProfessionalProfile profile) {
+        profile.getWorkExperience();
+        profile.getEducation();
+        profile.getSkillEntries();
     }
 
     private void validate(MultipartFile file) {

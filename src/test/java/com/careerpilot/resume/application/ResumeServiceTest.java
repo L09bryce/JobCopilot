@@ -9,6 +9,7 @@ import com.careerpilot.resume.infrastructure.ResumeRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -94,5 +95,23 @@ class ResumeServiceTest {
         verify(objectStorage, never()).put(any(), any(), any(Long.class), any());
         verify(resumeRepository, never()).save(any(Resume.class));
         verify(profileRepository, never()).save(any(ProfessionalProfile.class));
+    }
+
+    @Test
+    void approvesProfileAndReturnsItsCollections() {
+        UUID userId = UUID.randomUUID();
+        UUID profileId = UUID.randomUUID();
+        ProfessionalProfile profile = new ProfessionalProfile(userId, UUID.randomUUID(),
+                "Candidate", "Backend engineer", "Experienced engineer",
+                java.util.List.of("Engineer"), java.util.List.of("Degree"),
+                java.util.List.of("Java"));
+        when(profileRepository.findByIdAndUserId(profileId, userId)).thenReturn(Optional.of(profile));
+
+        ProfessionalProfile approved = service.approveProfile(userId, profileId);
+
+        assertEquals(ProfileApprovalStatus.APPROVED, approved.getApprovalStatus());
+        assertEquals(java.util.List.of("Engineer"), approved.getWorkExperience());
+        assertEquals(java.util.List.of("Degree"), approved.getEducation());
+        assertEquals(java.util.List.of("Java"), approved.getSkillEntries());
     }
 }
