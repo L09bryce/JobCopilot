@@ -37,7 +37,7 @@ public class ProfessionalProfile {
     @Column(nullable = false, length = 200)
     private String fullName;
 
-    @Column(nullable = false, length = 2000)
+    @Column(nullable = true, length = 2000)
     private String professionalSummary;
 
     @Column(nullable = false, length = 4000)

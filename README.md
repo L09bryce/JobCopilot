@@ -5,11 +5,10 @@ profile into explainable job matches and tailored application documents. This re
 is being built incrementally as a learning project in Java, Spring Boot, distributed
 systems and responsible AI integration.
 
-> **Project status:** The current codebase is an early resume-processing vertical slice,
+> **Project status:** The current codebase is an early resume-processing and job-discovery vertical slice,
 > not the complete target architecture. This README distinguishes implemented behavior
-> from planned components. The default profile uses a deterministic stub extractor;
-> Gemini's SDK client is configured as an opt-in foundation, but resume extraction through
-> Gemini, Kafka, authentication and automated applications are not yet implemented.
+> from planned components. Gemini's SDK client is configured as an opt-in foundation;
+> Kafka, authentication and automated applications are not yet implemented.
 
 ## Product and engineering principles
 
@@ -48,7 +47,7 @@ flowchart LR
   Worker[Background worker<br/>same application artifact] --> DB
   Worker --> S3
   Worker --> Gemini[Gemini API]
-  Worker --> Sources[Supported job APIs<br/>and permitted employer pages]
+  Worker --> Sources[User-submitted public job pages]
   DB -. later: transactional outbox .-> Kafka[(Kafka KRaft)]
   Kafka -. later: events .-> Worker
   API -. later: telemetry .-> Observability[Metrics, logs and traces]
@@ -65,7 +64,7 @@ flowchart LR
 | PostgreSQL | Relational business state, constraints, audit history and later outbox/inbox records | Docker Compose |
 | SeaweedFS | Local object storage with an S3-compatible gateway | Docker Compose (`weed mini`, single-node development setup) |
 | Gemini | Structured extraction and grounded document generation | External API; adapter to be added |
-| Job-source adapters | Fetch and normalize supported APIs and permitted career pages | Worker process; provider-specific implementations |
+| Job-page fetcher and analyzer | Fetch permitted public pages and extract job listings with Gemini | Application worker; bounded HTTP and model calls |
 | Kafka | Durable asynchronous events between producers and consumer groups | Deferred to job discovery/matching milestone |
 | Observability stack | Metrics, logs, traces and dashboards | Deferred; telemetry hooks are added as needed |
 
@@ -89,6 +88,12 @@ com.careerpilot
       ai/                # Stub profile extractor
       extraction/        # Apache Tika adapter
       storage/           # S3-compatible storage adapter (MinIO Java SDK)
+  jobs/
+    api/                 # Job-page submission and recommendation HTTP contracts
+    application/         # URL fetch, Gemini analysis, deterministic scoring
+    domain/              # Persisted opportunities and user-scoped recommendations
+    infrastructure/      # JPA repositories
+    adapter/             # Public HTML fetcher and Gemini job-page analyzer
 ```
 
 As the product grows, retain capability boundaries (`resume`, `profile`, `jobs`,
@@ -358,6 +363,53 @@ Spring configuration supports environment overrides:
 The current JPA schema uses `ddl-auto: update` for early development. Replace it with
 versioned database migrations before production.
 
+### Job discovery and recommendations
+
+Discovery starts from a company or search-results page URL, not a configured job-board
+provider. The application requires the user's latest approved resume profile, fetches a
+public HTML page, extracts its visible text, and asks Gemini to identify listings and
+assess each stated skill, experience, and education requirement against that profile.
+The application calculates `matched requirements / total stated requirements` itself.
+A recommendation requires a relevant target role and at least 65%; a listing with no
+explicit requirements is not recommended. Responses include requirement-level evidence
+and misses. Each user's assessments are stored separately from the shared job listing.
+The profile must be approved and contain a target role before discovery can run.
+
+Submit a page URL (the user must confirm they are allowed to access it and automated
+retrieval is permitted):
+
+```powershell
+$userId = "00000000-0000-0000-0000-000000000001"
+$body = @{
+  sourceUrl = "https://careers.example.com/jobs"
+  termsConfirmed = $true
+} | ConvertTo-Json
+
+Invoke-RestMethod -Method Post `
+  -Uri "http://localhost:8080/api/v1/jobs/discover" `
+  -Headers @{"X-User-Id" = $userId} `
+  -ContentType "application/json" -Body $body
+
+Invoke-RestMethod `
+  -Uri "http://localhost:8080/api/v1/jobs" `
+  -Headers @{"X-User-Id" = $userId} |
+  ConvertTo-Json -Depth 8
+```
+
+The discovery response reports extracted listings, recommendations, and rejected matches.
+Only recommended listings are returned by `GET /api/v1/jobs`. The initial fetcher accepts
+public HTTP(S) HTML pages, rejects private/local addresses and redirects, caps downloads
+at 2 MB, and submits at most 100,000 characters to Gemini. It does not execute JavaScript,
+follow links, bypass authentication, or access non-HTML files. Therefore, a page must
+expose job listings and their requirements in server-rendered HTML for requirements to
+be assessed. Gemini treats page content as untrusted data; its requirement assessments
+require exact profile evidence, which the application checks before scoring, while the
+deterministic threshold is enforced by Java. Automated access is still subject
+to the source site's terms and access rules; do not submit pages that prohibit it.
+
+`X-User-Id` is a temporary development-only header, not authentication. This initial
+flow does not yet include Kafka/outbox processing or browser-rendered pages.
+
 ### Tests and CI
 
 Run the same build used by continuous integration:
@@ -400,8 +452,8 @@ stable.
 - Never log passwords, API keys, access tokens or complete resume contents.
 - Validate uploads by size, detected content and parser success; do not trust filename or
   client-provided MIME type alone.
-- Restrict job-source URLs and protect fetchers from requests to private/internal
-  networks (SSRF).
+- Restrict user-submitted job-page URLs and protect fetchers from private/internal
+  networks (SSRF); enforce network egress controls in deployed environments.
 - Keep AI and external calls outside database transactions; use bounded timeouts and
   retries, and do not retry permanent validation errors.
 - Keep audit history for profile approval and application state changes.
