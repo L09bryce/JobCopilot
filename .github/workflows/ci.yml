@@ -29,5 +29,8 @@ jobs:
           java-version: "21"
           cache: maven
 
+      - name: Install Playwright Chromium
+        run: mvn --batch-mode --no-transfer-progress exec:java -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install --with-deps chromium"
+
       - name: Verify
         run: mvn --batch-mode --no-transfer-progress verify

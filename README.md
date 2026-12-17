@@ -280,8 +280,12 @@ many concurrent database connections can reduce throughput.
 
 ```powershell
 docker compose up -d
+mvn exec:java -e "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install chromium"
 mvn spring-boot:run
 ```
+
+The browser-install command is needed once per Playwright version (and again after
+upgrading Playwright). Chromium is launched headlessly by the job-page fetcher.
 
 The current Compose file starts PostgreSQL and SeaweedFS only. SeaweedFS runs its
 single-process `weed mini` development setup and exposes its S3 gateway on port `8333`;
@@ -359,6 +363,7 @@ Spring configuration supports environment overrides:
 | `MINIO_ACCESS_KEY` | `careerpilot` | Local-only S3 access key |
 | `MINIO_SECRET_KEY` | `careerpilot-local-secret` | Local-only S3 secret |
 | `MINIO_BUCKET` | `careerpilot` | Object bucket |
+| `JOB_FETCHER` | `playwright` | `playwright` for JavaScript-rendered pages, or `http` for static HTML |
 
 The current JPA schema uses `ddl-auto: update` for early development. Replace it with
 versioned database migrations before production.
@@ -366,8 +371,9 @@ versioned database migrations before production.
 ### Job discovery and recommendations
 
 Discovery starts from a company or search-results page URL, not a configured job-board
-provider. The application requires the user's latest approved resume profile, fetches a
-public HTML page, extracts its visible text, and asks Gemini to identify listings and
+provider. The application requires the user's latest approved resume profile, opens a
+public page in headless Chromium, lets its JavaScript render, extracts the visible body
+text, and asks Gemini to identify listings and
 assess each stated skill, experience, and education requirement against that profile.
 The application calculates `matched requirements / total stated requirements` itself.
 A recommendation requires a relevant target role and at least 65%; a listing with no
@@ -397,18 +403,22 @@ Invoke-RestMethod `
 ```
 
 The discovery response reports extracted listings, recommendations, and rejected matches.
-Only recommended listings are returned by `GET /api/v1/jobs`. The initial fetcher accepts
-public HTTP(S) HTML pages, rejects private/local addresses and redirects, caps downloads
-at 2 MB, and submits at most 100,000 characters to Gemini. It does not execute JavaScript,
-follow links, bypass authentication, or access non-HTML files. Therefore, a page must
-expose job listings and their requirements in server-rendered HTML for requirements to
-be assessed. Gemini treats page content as untrusted data; its requirement assessments
+Only recommended listings are returned by `GET /api/v1/jobs`. The default Playwright
+fetcher accepts public HTTP(S) pages, validates the initial page and each routed HTTP
+request against private/local-address restrictions, blocks images, fonts and media,
+waits briefly after DOM content loads, and submits at most 100,000 characters to Gemini.
+It also follows up to 10 direct links from the submitted page when they use the same
+hostname; it does not recursively crawl links from those pages. Linked pages that
+redirect to a different host are rejected. The fetcher does not sign in or bypass access
+controls. Use `JOB_FETCHER=http`
+to select the original static HTML fetcher instead; that mode rejects redirects and caps
+the HTML download at 2 MB. Gemini treats page content as untrusted data; its requirement assessments
 require exact profile evidence, which the application checks before scoring, while the
 deterministic threshold is enforced by Java. Automated access is still subject
 to the source site's terms and access rules; do not submit pages that prohibit it.
 
 `X-User-Id` is a temporary development-only header, not authentication. This initial
-flow does not yet include Kafka/outbox processing or browser-rendered pages.
+flow does not yet include Kafka/outbox processing.
 
 ### Tests and CI
 

@@ -23,6 +23,7 @@
         <tika.version>2.9.2</tika.version>
         <commons-io.version>2.16.1</commons-io.version>
         <google-genai.version>2.6.0</google-genai.version>
+        <playwright.version>1.66.0</playwright.version>
         <testcontainers.version>1.20.6</testcontainers.version>
     </properties>
 
@@ -68,6 +69,11 @@
             <groupId>com.google.genai</groupId>
             <artifactId>google-genai</artifactId>
             <version>${google-genai.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.microsoft.playwright</groupId>
+            <artifactId>playwright</artifactId>
+            <version>${playwright.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

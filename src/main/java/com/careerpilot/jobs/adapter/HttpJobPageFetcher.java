@@ -3,6 +3,7 @@ package com.careerpilot.jobs.adapter;
 import com.careerpilot.jobs.application.JobPageFetchException;
 import com.careerpilot.jobs.application.JobPageFetcher;
 import com.careerpilot.resume.application.DocumentTextExtractor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.io.ByteArrayInputStream;
@@ -16,6 +17,7 @@ import java.time.Duration;
 import java.util.Locale;
 
 @Component
+@ConditionalOnProperty(prefix = "careerpilot.jobs", name = "fetcher", havingValue = "http")
 public class HttpJobPageFetcher implements JobPageFetcher {
     private static final int MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
     private static final int MAX_TEXT_LENGTH = 100_000;
