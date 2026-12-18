@@ -365,8 +365,11 @@ Spring configuration supports environment overrides:
 | `MINIO_BUCKET` | `careerpilot` | Object bucket |
 | `JOB_FETCHER` | `playwright` | `playwright` for JavaScript-rendered pages, or `http` for static HTML |
 
-The current JPA schema uses `ddl-auto: update` for early development. Replace it with
-versioned database migrations before production.
+Flyway applies versioned database migrations at startup. Existing non-empty databases
+without Flyway history are baselined at version `0`, so the initial migration runs against
+them; the migration safely skips the job-source constraint update if the jobs table does
+not yet exist. Hibernate `ddl-auto: update` remains enabled for early development, but
+should be replaced with validation once schema changes are fully managed by migrations.
 
 ### Job discovery and recommendations
 
